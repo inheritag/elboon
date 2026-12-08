@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CHECKOUT_HOLD_MS } from '../domain/inventory';
-import { checkoutExpiresAt, checkoutOrigin, paidSessionMatches, reuseCheckoutSession } from './stripe-pay';
+import {
+  checkoutExpiresAt,
+  checkoutOrigin,
+  paidSessionMatches,
+  reuseCheckoutSession,
+  stripeLineItems
+} from './stripe-pay';
 
 describe('checkoutOrigin', () => {
   it('uses an https site address ahead of the request', () => {
@@ -65,5 +71,26 @@ describe('paid Checkout sessions', () => {
     expect(reuseCheckoutSession({ ...open, payment_status: 'paid', status: 'complete', amount_total: 100 }, order, 1_700_000_000)).toBe(
       'mismatch'
     );
+  });
+});
+
+describe('stripeLineItems', () => {
+  it('appends standard or express delivery when the order total includes delivery', () => {
+    const items = [{ productId: '1', productName: 'Earbuds', quantity: 1, unitPriceCents: 4999 }];
+    const withStandard = stripeLineItems({ items, total_cents: 5398 });
+    expect(withStandard).toHaveLength(2);
+    expect(withStandard[1]).toMatchObject({
+      quantity: 1,
+      price_data: { currency: 'gbp', unit_amount: 399, product_data: { name: 'Standard delivery' } }
+    });
+
+    const withExpress = stripeLineItems({ items, total_cents: 5498 });
+    expect(withExpress[1]).toMatchObject({
+      quantity: 1,
+      price_data: { currency: 'gbp', unit_amount: 499, product_data: { name: 'Express delivery' } }
+    });
+
+    const freeOrder = stripeLineItems({ items, total_cents: 4999 });
+    expect(freeOrder).toHaveLength(1);
   });
 });

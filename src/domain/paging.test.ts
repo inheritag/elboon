@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paginate } from './paging';
+import { pageTokens, paginate } from './paging';
 
 describe('paginate', () => {
   it('slices a 1-based page and reports totals', () => {
@@ -23,5 +23,22 @@ describe('paginate', () => {
       total: 0,
       pageSize: 24
     });
+  });
+});
+
+describe('pageTokens', () => {
+  it('shows all page numbers when there are seven or fewer pages', () => {
+    expect(pageTokens(1, 1)).toEqual([1]);
+    expect(pageTokens(3, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('formats start, middle, and end windows with ellipses', () => {
+    expect(pageTokens(1, 99)).toEqual([1, 2, 3, 4, '…', 99]);
+    expect(pageTokens(3, 99)).toEqual([1, 2, 3, 4, '…', 99]);
+    expect(pageTokens(4, 99)).toEqual([1, 2, 3, 4, 5, '…', 99]);
+    expect(pageTokens(50, 99)).toEqual([1, '…', 49, 50, 51, '…', 99]);
+    expect(pageTokens(96, 99)).toEqual([1, '…', 95, 96, 97, 98, 99]);
+    expect(pageTokens(97, 99)).toEqual([1, '…', 96, 97, 98, 99]);
+    expect(pageTokens(99, 99)).toEqual([1, '…', 96, 97, 98, 99]);
   });
 });

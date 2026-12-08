@@ -48,6 +48,7 @@ export async function fulfillPendingOrder(orderId: string, options?: { book?: bo
     await sendOwnerOrderEmail({
       orderId: latest.id,
       customerEmail: latest.customer_email,
+      createdAt: latest.created_at,
       totalCents: latest.total_cents,
       items: latest.items,
       shipping: latest.shipping_address,
@@ -57,7 +58,11 @@ export async function fulfillPendingOrder(orderId: string, options?: { book?: bo
     await sendOrderConfirmationEmail({
       to: latest.customer_email,
       orderId: latest.id,
+      customerName: latest.shipping_address.fullName,
+      createdAt: latest.created_at,
       totalCents: latest.total_cents,
+      items: latest.items,
+      paymentStatus: latest.payment_status,
       booked,
       trackingNumber: latest.tracking_number
     });

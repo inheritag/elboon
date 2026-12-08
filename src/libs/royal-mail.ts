@@ -1,3 +1,4 @@
+import { orderDeliveryCents } from '../domain/order';
 import { clickAndDropOrder } from '../domain/shipment';
 import { config } from './config';
 import type { OrderRecord } from './store';
@@ -27,6 +28,7 @@ export async function bookRoyalMail(
       orderId: order.id,
       email: order.customer_email,
       totalCents: order.total_cents,
+      shippingCents: orderDeliveryCents(order),
       orderedAt: order.created_at,
       shipping: order.shipping_address
     });

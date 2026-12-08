@@ -35,6 +35,7 @@ export const actions: Actions = {
       await sendOwnerOrderEmail({
         orderId: order.id,
         customerEmail: order.customer_email,
+        createdAt: order.created_at,
         totalCents: order.total_cents,
         items: order.items,
         shipping: order.shipping_address,
@@ -44,7 +45,11 @@ export const actions: Actions = {
       await sendOrderConfirmationEmail({
         to: order.customer_email,
         orderId: order.id,
+        customerName: order.shipping_address.fullName,
+        createdAt: order.created_at,
         totalCents: order.total_cents,
+        items: order.items,
+        paymentStatus: order.payment_status,
         booked,
         trackingNumber: order.tracking_number
       });

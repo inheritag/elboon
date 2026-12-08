@@ -1,6 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { parseDeliveryOption, type DeliveryOptionId } from '../../domain/order';
   import { formatPrice } from '../../domain/product';
+  import DeliveryFields from '../DeliveryFields.svelte';
   import PriceTag from '../PriceTag.svelte';
   import ShippingFields from '../ShippingFields.svelte';
   import { cart } from '../cart';
@@ -15,6 +17,7 @@
   let city = $state('');
   let postcode = $state('');
   let country = $state('');
+  let deliveryOption = $state<DeliveryOptionId>('standard');
   let primed = $state(false);
   let status = $state<'idle' | 'submitting' | 'error'>('idle');
   let errorMessage = $state('');
@@ -31,7 +34,10 @@
     primed = true;
   });
 
-  let totalCents = $derived($cart.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0));
+  let subtotalCents = $derived($cart.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0));
+  let delivery = $derived(parseDeliveryOption(deliveryOption));
+  let deliveryCents = $derived($cart.length > 0 ? delivery.priceCents : 0);
+  let totalCents = $derived(subtotalCents + deliveryCents);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -42,6 +48,7 @@
       body: JSON.stringify({
         customerEmail: email,
         shippingAddress: { fullName, phone, line1, line2: null, city, postcode, country },
+        deliveryOption,
         items: $cart.map((line) => ({
           productId: line.productId,
           quantity: line.quantity,
@@ -88,7 +95,7 @@
         </li>
       {/each}
     </ul>
-    <p class="ship">Shipping <strong>Free</strong>. <a href="/policies">Delivery and returns</a>.</p>
+    <p class="ship">{delivery.label} <strong>{formatPrice(deliveryCents, 'GBP')}</strong>.</p>
     <p class="total">Total: {formatPrice(totalCents, 'GBP')}</p>
 
     <form onsubmit={submit} class="card">
@@ -100,6 +107,7 @@
         </div>
       {/if}
       <ShippingFields bind:fullName bind:phone bind:line1 bind:city bind:postcode bind:country />
+      <DeliveryFields bind:selected={deliveryOption} />
       <button class="btn btn-primary" type="submit" disabled={status === 'submitting'}>
         {status === 'submitting' ? 'Continuing…' : 'Continue to payment'}
       </button>
@@ -150,10 +158,6 @@
   .ship {
     margin: 18px 0 6px;
     color: var(--text-secondary);
-  }
-
-  .ship a {
-    color: inherit;
   }
 
   .total {

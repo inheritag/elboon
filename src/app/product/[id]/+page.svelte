@@ -1,7 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { DELIVERY_CHARGE_CENTS } from '../../../domain/order';
   import { salePrice } from '../../../domain/price';
-  import { stockFor } from '../../../domain/product';
+  import { formatPrice, stockFor } from '../../../domain/product';
   import { addToCart, originFromEvent } from '../../cart';
   import PriceTag from '../../PriceTag.svelte';
   import HagglePanel from '../../HagglePanel.svelte';
@@ -218,7 +219,7 @@
       {:else}
         <p class="stock out"><span aria-hidden="true">🚫</span>{' '}Temporarily out of stock</p>
       {/if}
-      <p class="dispatch">Free delivery. <a href="/policies">Delivery and returns</a>.</p>
+      <p class="dispatch">Delivery from {formatPrice(DELIVERY_CHARGE_CENTS, data.product.currency)}. <a href="/policies">Delivery and returns</a>.</p>
 
       {#if inStock}
         <div class="qty">

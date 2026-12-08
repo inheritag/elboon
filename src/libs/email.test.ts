@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addressMail, emailFailure, ownerOrderHtml } from './email';
+import {
+  addressMail,
+  emailFailure,
+  formatOrderDate,
+  orderConfirmationHtml,
+  ownerOrderHtml,
+  shortOrderNumber
+} from './email';
 
 describe('owner order email', () => {
   it('tells the shop who paid, what to send, and where', () => {
@@ -28,6 +35,31 @@ describe('owner order email', () => {
     expect(html).toContain('Ada &lt;script&gt;');
     expect(html).toContain('Not booked with Royal Mail yet.');
     expect(html).toContain('https://elboon.com/admin/orders');
+  });
+});
+
+describe('customer order confirmation email', () => {
+  it('renders the customer order confirmation template safely', () => {
+    const html = orderConfirmationHtml({
+      customerName: 'Blessing <script>',
+      orderNumber: shortOrderNumber('760b77dd-770e-4138-8d0c-77cf3c7ce130'),
+      orderDate: formatOrderDate('2026-11-17T10:00:00.000Z'),
+      items: [
+        { productId: '1', productName: 'Mini Wine Bottles', quantity: 2, unitPriceCents: 157, color: null, size: null }
+      ],
+      deliveryCharge: '£3.99',
+      total: '£7.13',
+      paymentStatus: 'Paid'
+    });
+
+    expect(html).toContain('Hello Blessing &lt;script&gt;,');
+    expect(html).toContain('#760B77DD');
+    expect(html).toContain('17 November 2026');
+    expect(html).toContain('2 × Mini Wine Bottles — £3.14');
+    expect(html).toContain('£3.99');
+    expect(html).toContain('Paid');
+    expect(html).toContain('The Elboon Team');
+    expect(html).toContain('www.elboon.com');
   });
 });
 

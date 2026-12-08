@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { navigating } from '$app/state';
+  import { pageTokens } from '../domain/paging';
   import PriceTag from './PriceTag.svelte';
   import type { PageData } from './$types';
 
@@ -13,6 +14,7 @@
   );
   let showCampaign = $derived(!data.category && !data.q && data.page === 1 && !loadingCatalog && Boolean(data.hero));
   let sectionTitle = $derived(data.q ? 'Search' : data.category ? (categoryLabel ?? data.category) : 'Everything');
+  let pagerTokens = $derived(pageTokens(data.page, data.pages));
 
   function catalogHref(opts: { category?: string | null; q?: string; page?: number; sort?: string } = {}): string {
     const category = opts.category === undefined ? data.category : opts.category;
@@ -238,17 +240,15 @@
     </div>
     {#if data.pages > 1}
       <nav class="pager" aria-label="Catalogue pages">
-        {#if data.page > 1}
-          <a href={catalogHref({ page: data.page - 1 })}>Previous</a>
-        {:else}
-          <span aria-hidden="true"></span>
-        {/if}
-        <span class="page-no">Page {data.page} of {data.pages}</span>
-        {#if data.page < data.pages}
-          <a class="next" href={catalogHref({ page: data.page + 1 })}>Next</a>
-        {:else}
-          <span aria-hidden="true"></span>
-        {/if}
+        {#each pagerTokens as token}
+          {#if token === '…'}
+            <span class="ellipsis" aria-hidden="true">…</span>
+          {:else if token === data.page}
+            <span class="page-item current" aria-current="page">{token}</span>
+          {:else}
+            <a class="page-item" href={catalogHref({ page: token })} aria-label="Page {token}">{token}</a>
+          {/if}
+        {/each}
       </nav>
     {/if}
   </section>
@@ -464,28 +464,47 @@
   }
 
   .pager {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
+    justify-content: center;
     align-items: center;
-    gap: 16px;
-    margin-top: 28px;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 32px;
     font-size: 14px;
-    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
-  .pager .next {
-    justify-self: end;
-  }
-
-  .pager a {
-    color: var(--text-primary);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .page-no {
-    color: var(--text-secondary);
+  .page-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 38px;
+    padding: 0 8px;
+    border-bottom: 2px solid transparent;
     font-weight: 500;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+
+  a.page-item:hover {
+    color: var(--ink);
+  }
+
+  .page-item.current {
+    color: var(--ink);
+    font-weight: 700;
+    border-bottom-color: var(--pop);
+  }
+
+  .ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 38px;
+    color: var(--text-muted);
+    user-select: none;
   }
 
   .choices {
@@ -723,10 +742,9 @@
       font-size: 16px;
     }
 
-    .pager a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
+    .pager .page-item {
+      min-width: 44px;
+      height: 44px;
     }
 
     .category-bar {
@@ -792,6 +810,13 @@
       color: CanvasText;
       border-bottom: 2px solid CanvasText;
       font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .pager .page-item.current {
+      color: CanvasText;
+      border-bottom-color: CanvasText;
       text-decoration: underline;
       text-underline-offset: 3px;
     }

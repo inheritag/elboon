@@ -29,6 +29,21 @@ describe('clickAndDropOrder', () => {
     expect(order?.currencyCode).toBe('GBP');
   });
 
+  it('splits subtotal and shippingCostCharged when delivery is charged', () => {
+    const order = clickAndDropOrder({
+      orderId: '11111111-1111-4111-8111-111111111111',
+      email: 'ada@example.com',
+      totalCents: 5398,
+      shippingCents: 399,
+      orderedAt: '2026-11-12T10:00:00.000Z',
+      shipping
+    });
+
+    expect(order?.subtotal).toBe(49.99);
+    expect(order?.shippingCostCharged).toBe(3.99);
+    expect(order?.total).toBe(53.98);
+  });
+
   it('skips an address field that is not text', () => {
     expect(
       clickAndDropOrder({

@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { CHECKOUT_HOLD_MS } from '../domain/inventory';
+import { deliveryLabelForCents, orderDeliveryCents, type OrderItem } from '../domain/order';
 import { config } from './config';
 import { getStore, type OrderRecord } from './store';
 
@@ -93,6 +94,35 @@ function successUrl(origin: string, orderId: string, sessionId: string): string 
   return `${origin}/checkout/success?orderId=${orderId}&session_id=${sessionId}`;
 }
 
+export function stripeLineItems(order: { items: OrderItem[]; total_cents: number }): Stripe.Checkout.SessionCreateParams.LineItem[] {
+  const lines: Stripe.Checkout.SessionCreateParams.LineItem[] = order.items.map((item) => {
+    const unitAmount = Math.round(item.unitPriceCents);
+    if (unitAmount < 30) throw new Error('This amount cannot be charged');
+    return {
+      quantity: item.quantity,
+      price_data: {
+        currency: 'gbp',
+        unit_amount: unitAmount,
+        product_data: { name: item.productName.trim().slice(0, 250) || 'Item' }
+      }
+    };
+  });
+
+  const deliveryCents = orderDeliveryCents(order);
+  if (deliveryCents > 0) {
+    lines.push({
+      quantity: 1,
+      price_data: {
+        currency: 'gbp',
+        unit_amount: deliveryCents,
+        product_data: { name: deliveryLabelForCents(deliveryCents) }
+      }
+    });
+  }
+
+  return lines;
+}
+
 /** Open Checkout for this order, reusing a session that is still payable. */
 export async function checkoutUrl(order: OrderRecord, requestOrigin = ''): Promise<string> {
   const api = stripe();
@@ -119,18 +149,7 @@ export async function checkoutUrl(order: OrderRecord, requestOrigin = ''): Promi
       client_reference_id: order.id,
       metadata: { orderId: order.id },
       expires_at: expiresAt,
-      line_items: order.items.map((item) => {
-        const unitAmount = Math.round(item.unitPriceCents);
-        if (unitAmount < 30) throw new Error('This amount cannot be charged');
-        return {
-          quantity: item.quantity,
-          price_data: {
-            currency: 'gbp',
-            unit_amount: unitAmount,
-            product_data: { name: item.productName.trim().slice(0, 250) || 'Item' }
-          }
-        };
-      }),
+      line_items: stripeLineItems(order),
       success_url: `${origin}/checkout/success?orderId=${order.id}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout/cancel`
     },

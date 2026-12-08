@@ -1,5 +1,6 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import { deliveryLabelForCents, orderDeliveryCents } from '../../../../domain/order';
   import { formatPrice } from '../../../../domain/product';
   import type { ActionData, PageData } from './$types';
 
@@ -19,8 +20,12 @@
 
   <h2>To send ({toSend.length})</h2>
   {#each toSend as order}
+    {@const deliveryCents = orderDeliveryCents(order)}
     <article class="card ticket">
-      <p class="when">{new Date(order.created_at).toLocaleString('en-GB')} · {formatPrice(order.total_cents, 'GBP')}</p>
+      <p class="when">
+        {new Date(order.created_at).toLocaleString('en-GB')} · {formatPrice(order.total_cents, 'GBP')}{#if deliveryCents > 0}
+          · {deliveryLabelForCents(deliveryCents)} ({formatPrice(deliveryCents, 'GBP')}){/if}
+      </p>
       <p>
         <strong>{order.shipping_address.fullName}</strong><br />
         {order.shipping_address.phone}<br />

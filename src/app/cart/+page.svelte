@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import { DELIVERY_CHARGE_CENTS } from '../../domain/order';
   import { formatPrice } from '../../domain/product';
   import PriceTag from '../PriceTag.svelte';
   import { authHref } from '../auth-href';
@@ -9,7 +10,9 @@
 
   let { data }: { data: LayoutData } = $props();
 
-  let totalCents = $derived($cart.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0));
+  let subtotalCents = $derived($cart.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0));
+  let deliveryCents = $derived($cart.length > 0 ? DELIVERY_CHARGE_CENTS : 0);
+  let totalCents = $derived(subtotalCents + deliveryCents);
 
   function proceed() {
     if (data.customer) {
@@ -60,8 +63,9 @@
     </ul>
 
     <div class="summary ink-fade">
-      <p class="ship">Shipping <strong>Free</strong></p>
-      <p class="total">Total {formatPrice(totalCents, 'GBP')}</p>
+      <p class="ship">Subtotal {formatPrice(subtotalCents, 'GBP')}</p>
+      <p class="ship">Delivery from <strong>{formatPrice(deliveryCents, 'GBP')}</strong></p>
+      <p class="total">Total from {formatPrice(totalCents, 'GBP')}</p>
       <button class="btn btn-primary" type="button" onclick={proceed}>Proceed to checkout</button>
     </div>
   {/if}

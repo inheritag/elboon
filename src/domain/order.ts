@@ -31,8 +31,48 @@ export interface CardReceipt {
   last4: string;
 }
 
-export function calculateOrderTotal(items: OrderItem[]): number {
+export type DeliveryOptionId = 'standard' | 'express';
+
+export interface DeliveryOption {
+  id: DeliveryOptionId;
+  label: string;
+  eta: string;
+  priceCents: number;
+}
+
+/** UK delivery tiers (Standard £3.99, Express £4.99). */
+export const DELIVERY_OPTIONS: readonly DeliveryOption[] = [
+  { id: 'standard', label: 'Standard delivery', eta: '2–3 working days', priceCents: 399 },
+  { id: 'express', label: 'Express delivery', eta: '1–2 working days', priceCents: 499 }
+] as const;
+
+export const DELIVERY_CHARGE_CENTS = DELIVERY_OPTIONS[0].priceCents;
+
+export function parseDeliveryOption(value: unknown): DeliveryOption {
+  return DELIVERY_OPTIONS.find((option) => option.id === value) ?? DELIVERY_OPTIONS[0];
+}
+
+export function deliveryOptionForCents(cents: number): DeliveryOption | null {
+  if (cents <= 0) return null;
+  return DELIVERY_OPTIONS.find((option) => option.priceCents === cents) ?? null;
+}
+
+export function deliveryLabelForCents(cents: number): string {
+  return deliveryOptionForCents(cents)?.label ?? 'Standard delivery';
+}
+
+export function calculateItemsSubtotal(items: OrderItem[]): number {
   return items.reduce((total, item) => total + item.unitPriceCents * item.quantity, 0);
+}
+
+export function calculateOrderTotal(items: OrderItem[], deliveryCents = DELIVERY_CHARGE_CENTS): number {
+  if (items.length === 0) return 0;
+  return calculateItemsSubtotal(items) + Math.max(0, Math.round(deliveryCents));
+}
+
+/** Delivery charge baked into a stored order total (0 for legacy free-delivery orders). */
+export function orderDeliveryCents(order: { items: OrderItem[]; total_cents: number }): number {
+  return Math.max(0, order.total_cents - calculateItemsSubtotal(order.items));
 }
 
 function text(value: unknown, min: number): boolean {

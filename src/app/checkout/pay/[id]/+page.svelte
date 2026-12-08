@@ -1,10 +1,12 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import { deliveryLabelForCents, orderDeliveryCents } from '../../../../domain/order';
   import { formatPrice } from '../../../../domain/product';
   import PriceTag from '../../../PriceTag.svelte';
   import type { ActionData, PageData } from './$types';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
+  let deliveryCents = $derived(orderDeliveryCents(data.order));
 </script>
 
 <section class="container pay">
@@ -27,6 +29,12 @@
         </span>
       </li>
     {/each}
+    {#if deliveryCents > 0}
+      <li>
+        <span>{deliveryLabelForCents(deliveryCents)}</span>
+        <span>{formatPrice(deliveryCents, 'GBP')}</span>
+      </li>
+    {/if}
   </ul>
 
   {#if data.expired}

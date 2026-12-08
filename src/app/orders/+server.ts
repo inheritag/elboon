@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { calculateOrderTotal, isCompleteShipping, type ShippingAddress } from '../../domain/order';
+import { calculateOrderTotal, isCompleteShipping, parseDeliveryOption, type ShippingAddress } from '../../domain/order';
 import { priceItemsFromCatalog } from '../../libs/catalog-price';
 import { customerFromCookies } from '../../libs/customer';
 import { getStore } from '../../libs/store';
@@ -8,6 +8,7 @@ import type { RequestHandler } from './$types';
 interface CreateOrderBody {
   customerEmail?: string;
   shippingAddress: ShippingAddress;
+  deliveryOption?: string;
   items: { productId: string; quantity: number; color?: string | null; size?: string | null }[];
 }
 
@@ -25,13 +26,14 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
     return json({ error: 'One or more items are no longer available' }, { status: 400 });
   }
 
+  const delivery = parseDeliveryOption(body.deliveryOption);
   const store = getStore();
   const orderId = await store.createPendingOrder({
     customerEmail: email,
     userId: customer?.id ?? null,
     shippingAddress: body.shippingAddress,
     items,
-    totalCents: calculateOrderTotal(items)
+    totalCents: calculateOrderTotal(items, delivery.priceCents)
   });
 
   if (customer) {

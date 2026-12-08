@@ -1,12 +1,13 @@
 import { json } from '@sveltejs/kit';
 import { checkoutPriceForOffer } from '../../../../domain/offer';
-import { calculateOrderTotal, isCompleteShipping, type ShippingAddress } from '../../../../domain/order';
+import { calculateOrderTotal, isCompleteShipping, parseDeliveryOption, type ShippingAddress } from '../../../../domain/order';
 import { customerFromCookies } from '../../../../libs/customer';
 import { getStore } from '../../../../libs/store';
 import type { RequestHandler } from './$types';
 
 interface CheckoutOfferBody {
   shippingAddress: ShippingAddress;
+  deliveryOption?: string;
 }
 
 export const POST: RequestHandler = async ({ request, params, cookies }) => {
@@ -39,12 +40,13 @@ export const POST: RequestHandler = async ({ request, params, cookies }) => {
     { productId: row.product_id, productName: row.product_name, quantity: 1, unitPriceCents: priceCents }
   ];
 
+  const delivery = parseDeliveryOption(body.deliveryOption);
   const orderId = await store.createPendingOrder({
     customerEmail: row.customer_email,
     userId: row.user_id ?? customer?.id ?? null,
     shippingAddress: body.shippingAddress,
     items,
-    totalCents: calculateOrderTotal(items)
+    totalCents: calculateOrderTotal(items, delivery.priceCents)
   });
 
   if (customer) {

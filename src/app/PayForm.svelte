@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { DELIVERY_CHARGE_CENTS } from '../domain/order';
+  import { formatPrice } from '../domain/product';
   import CountryField from './CountryField.svelte';
 
   let {
@@ -54,7 +56,7 @@
 
 <form onsubmit={submit} class="card pay-form">
   <h2>Delivery</h2>
-  <p class="hint">Delivery is free.</p>
+  <p class="hint">Delivery from {formatPrice(DELIVERY_CHARGE_CENTS, 'GBP')}.</p>
 
   {#if collectEmail}
     <div class="field">

@@ -18,7 +18,7 @@ export interface ClickAndDropOrder {
   };
   orderDate: string;
   subtotal: number;
-  shippingCostCharged: 0;
+  shippingCostCharged: number;
   total: number;
   currencyCode: 'GBP';
 }
@@ -27,6 +27,7 @@ export interface ShipmentInput {
   orderId: string;
   email: string;
   totalCents: number;
+  shippingCents?: number;
   orderedAt: string;
   shipping: ShippingAddress;
 }
@@ -58,7 +59,10 @@ export function clickAndDropOrder(input: ShipmentInput): ClickAndDropOrder | nul
   const line1 = clip(shipping.line1, 100);
   if (!code || !line1) return null;
 
-  const pounds = Math.round(input.totalCents) / 100;
+  const shippingCents = Math.max(0, Math.round(input.shippingCents ?? 0));
+  const totalPounds = Math.round(input.totalCents) / 100;
+  const shippingPounds = shippingCents / 100;
+  const subtotalPounds = Math.max(0, Math.round(input.totalCents) - shippingCents) / 100;
   const line2 = typeof shipping.line2 === 'string' ? clip(shipping.line2, 100) : '';
   const address: ClickAndDropOrder['recipient']['address'] = {
     fullName: clip(input.shipping.fullName, 210),
@@ -78,9 +82,9 @@ export function clickAndDropOrder(input: ShipmentInput): ClickAndDropOrder | nul
       emailAddress: clip(input.email, 254)
     },
     orderDate: input.orderedAt,
-    subtotal: pounds,
-    shippingCostCharged: 0,
-    total: pounds,
+    subtotal: subtotalPounds,
+    shippingCostCharged: shippingPounds,
+    total: totalPounds,
     currencyCode: 'GBP'
   };
 }

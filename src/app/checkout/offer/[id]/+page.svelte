@@ -1,7 +1,9 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import { parseDeliveryOption, type DeliveryOptionId } from '../../../../domain/order';
   import { formatPrice } from '../../../../domain/product';
+  import DeliveryFields from '../../../DeliveryFields.svelte';
   import ShippingFields from '../../../ShippingFields.svelte';
   import type { PageData } from './$types';
 
@@ -13,9 +15,13 @@
   let city = $state('');
   let postcode = $state('');
   let country = $state('');
+  let deliveryOption = $state<DeliveryOptionId>('standard');
   let primed = $state(false);
   let status = $state<'idle' | 'submitting' | 'error'>('idle');
   let errorMessage = $state('');
+
+  let delivery = $derived(parseDeliveryOption(deliveryOption));
+  let totalCents = $derived(data.priceCents + delivery.priceCents);
 
   $effect.pre(() => {
     if (primed) return;
@@ -35,7 +41,8 @@
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        shippingAddress: { fullName, phone, line1, line2: null, city, postcode, country }
+        shippingAddress: { fullName, phone, line1, line2: null, city, postcode, country },
+        deliveryOption
       })
     });
 
@@ -63,9 +70,12 @@
 
   <form onsubmit={submit} class="card">
     <h2>Shipping</h2>
-    <ShippingFields bind:fullName bind:phone bind:line1 bind:city bind:postcode bind:country>
-      <p class="ship">Shipping is free. <a href="/policies">Delivery and returns</a>.</p>
-    </ShippingFields>
+    <ShippingFields bind:fullName bind:phone bind:line1 bind:city bind:postcode bind:country />
+    <DeliveryFields bind:selected={deliveryOption} />
+    <p class="ship">
+      {delivery.label} <strong>{formatPrice(delivery.priceCents, 'GBP')}</strong> · Total
+      <strong>{formatPrice(totalCents, 'GBP')}</strong>
+    </p>
     <button class="btn btn-primary" type="submit" disabled={status === 'submitting'}>
       {status === 'submitting' ? 'Continuing…' : 'Continue to payment'}
     </button>
@@ -84,12 +94,6 @@
   .ship {
     margin: 0 0 16px;
     color: var(--text-secondary);
-  }
-
-  .ship a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 
   .ticket {
